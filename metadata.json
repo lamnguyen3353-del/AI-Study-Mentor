@@ -1,0 +1,6 @@
+{
+  "name": "AI Study Mentor",
+  "description": "Personalized AI study mentor with multi-turn Gemini tutoring, homework photo solving, practice quizzes, progress analytics, gamification, and study reminders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

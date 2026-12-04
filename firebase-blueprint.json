@@ -1,0 +1,355 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner profile, study preferences, gamification metrics, and reminder settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the learner."
+        },
+        "email": {
+          "type": "string",
+          "description": "Google account email (owner-only PII)."
+        },
+        "educationLevel": {
+          "type": "string",
+          "enum": ["MIDDLE_SCHOOL", "HIGH_SCHOOL", "UNIVERSITY"],
+          "description": "Current education level."
+        },
+        "subjects": {
+          "type": "array",
+          "description": "Selected study subjects."
+        },
+        "explanationStyle": {
+          "type": "string",
+          "enum": ["STEP_BY_STEP", "SOCRATIC_HINTS", "CONCISE_SUMMARY", "VISUAL_ANALOGY"],
+          "description": "Preferred AI tutoring explanation style."
+        },
+        "xpPoints": {
+          "type": "integer",
+          "description": "Total accumulated experience points."
+        },
+        "scholarLevel": {
+          "type": "integer",
+          "description": "Current scholar level derived from XP."
+        },
+        "currentStreak": {
+          "type": "integer",
+          "description": "Consecutive daily study streak."
+        },
+        "longestStreak": {
+          "type": "integer",
+          "description": "Highest daily study streak achieved."
+        },
+        "lastStudyDate": {
+          "type": "string",
+          "description": "ISO date YYYY-MM-DD of the most recent study activity."
+        },
+        "totalSolved": {
+          "type": "integer",
+          "description": "Total problems solved with AI Mentor."
+        },
+        "totalQuizzesCompleted": {
+          "type": "integer",
+          "description": "Total practice quizzes completed."
+        },
+        "unlockedBadges": {
+          "type": "array",
+          "description": "List of unlocked achievement badge identifiers."
+        },
+        "reminderEnabled": {
+          "type": "boolean",
+          "description": "Whether daily study notifications are enabled."
+        },
+        "reminderHour": {
+          "type": "integer",
+          "description": "Hour of day (0-23) for study reminder."
+        },
+        "reminderMinute": {
+          "type": "integer",
+          "description": "Minute of hour (0-59) for study reminder."
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Whether profile onboarding has been completed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "educationLevel",
+        "subjects",
+        "explanationStyle",
+        "xpPoints",
+        "scholarLevel",
+        "currentStreak",
+        "longestStreak",
+        "lastStudyDate",
+        "totalSolved",
+        "totalQuizzesCompleted",
+        "unlockedBadges",
+        "reminderEnabled",
+        "reminderHour",
+        "reminderMinute",
+        "onboardingCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyQuestion": {
+      "title": "StudyQuestion",
+      "description": "Persisted homework question and structured AI solution with bookmark flag.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Subject category."
+        },
+        "promptText": {
+          "type": "string",
+          "description": "User question or photo prompt."
+        },
+        "hasPhoto": {
+          "type": "boolean",
+          "description": "Whether a homework photo was attached."
+        },
+        "problemSummary": {
+          "type": "string",
+          "description": "Concise summary of the problem."
+        },
+        "answerMarkdown": {
+          "type": "string",
+          "description": "Full explanation from AI Mentor."
+        },
+        "steps": {
+          "type": "array",
+          "description": "Structured step-by-step explanation items."
+        },
+        "formulas": {
+          "type": "array",
+          "description": "Key formulas and theorems used."
+        },
+        "finalAnswer": {
+          "type": "string",
+          "description": "Highlighted final result or takeaway."
+        },
+        "explanationStyle": {
+          "type": "string",
+          "enum": ["STEP_BY_STEP", "SOCRATIC_HINTS", "CONCISE_SUMMARY", "VISUAL_ANALOGY"],
+          "description": "Style used to generate this answer."
+        },
+        "bookmarked": {
+          "type": "boolean",
+          "description": "Whether the learner bookmarked this answer."
+        },
+        "xpAwarded": {
+          "type": "integer",
+          "description": "XP awarded for solving this question."
+        },
+        "dayKey": {
+          "type": "string",
+          "description": "ISO date YYYY-MM-DD for weekly activity analytics."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "subject",
+        "promptText",
+        "hasPhoto",
+        "problemSummary",
+        "answerMarkdown",
+        "steps",
+        "formulas",
+        "finalAnswer",
+        "explanationStyle",
+        "bookmarked",
+        "xpAwarded",
+        "dayKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual turn in a multi-turn AI Mentor study conversation.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Conversation thread identifier."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "model"],
+          "description": "Message author role."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Subject context."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message text content."
+        },
+        "hasImage": {
+          "type": "boolean",
+          "description": "Whether an image was sent in this turn."
+        },
+        "steps": {
+          "type": "array",
+          "description": "Structured solution steps if model response."
+        },
+        "formulas": {
+          "type": "array",
+          "description": "Key formulas if model response."
+        },
+        "finalAnswer": {
+          "type": "string",
+          "description": "Final answer summary if model response."
+        },
+        "bookmarked": {
+          "type": "boolean",
+          "description": "Bookmark toggle."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "sessionId",
+        "role",
+        "subject",
+        "text",
+        "hasImage",
+        "steps",
+        "formulas",
+        "finalAnswer",
+        "bookmarked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Completed AI-generated practice quiz attempt for progress analytics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Quiz subject."
+        },
+        "topic": {
+          "type": "string",
+          "description": "Specific quiz topic."
+        },
+        "educationLevel": {
+          "type": "string",
+          "enum": ["MIDDLE_SCHOOL", "HIGH_SCHOOL", "UNIVERSITY"],
+          "description": "Difficulty tier matching learner level."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of questions in quiz."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Number of correctly answered questions."
+        },
+        "xpEarned": {
+          "type": "integer",
+          "description": "XP rewarded for completing the quiz."
+        },
+        "dayKey": {
+          "type": "string",
+          "description": "ISO date YYYY-MM-DD."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "subject",
+        "topic",
+        "educationLevel",
+        "totalQuestions",
+        "correctCount",
+        "xpEarned",
+        "dayKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile, preferences, gamification stats, and study reminder schedule."
+    },
+    "/users/{userId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/StudyQuestion" },
+      "description": "Owner-only question history and bookmarked AI solutions."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Owner-only multi-turn AI Mentor conversation messages."
+    },
+    "/users/{userId}/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Owner-only practice quiz results and accuracy history."
+    }
+  }
+}

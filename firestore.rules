@@ -1,0 +1,254 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads/writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidEducationLevel(level) {
+      return level in ['MIDDLE_SCHOOL', 'HIGH_SCHOOL', 'UNIVERSITY'];
+    }
+
+    function isValidExplanationStyle(style) {
+      return style in ['STEP_BY_STEP', 'SOCRATIC_HINTS', 'CONCISE_SUMMARY', 'VISUAL_ANALOGY'];
+    }
+
+    function isValidStringList(listVal, maxItems, maxItemLen) {
+      return listVal is list &&
+        listVal.size() <= maxItems &&
+        (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() >= 1 && listVal[0].size() <= maxItemLen));
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        isValidEducationLevel(data.educationLevel) &&
+        data.subjects is list && data.subjects.size() >= 1 && data.subjects.size() <= 12 &&
+        data.subjects[0] is string && data.subjects[0].size() >= 1 && data.subjects[0].size() <= 60 &&
+        isValidExplanationStyle(data.explanationStyle) &&
+        data.xpPoints is int && data.xpPoints >= 0 && data.xpPoints <= 10000000 &&
+        data.scholarLevel is int && data.scholarLevel >= 1 && data.scholarLevel <= 100 &&
+        data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 10000 &&
+        data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000 &&
+        data.lastStudyDate is string && data.lastStudyDate.size() <= 16 &&
+        data.totalSolved is int && data.totalSolved >= 0 && data.totalSolved <= 1000000 &&
+        data.totalQuizzesCompleted is int && data.totalQuizzesCompleted >= 0 && data.totalQuizzesCompleted <= 1000000 &&
+        isValidStringList(data.unlockedBadges, 30, 60) &&
+        data.reminderEnabled is bool &&
+        data.reminderHour is int && data.reminderHour >= 0 && data.reminderHour <= 23 &&
+        data.reminderMinute is int && data.reminderMinute >= 0 && data.reminderMinute <= 59 &&
+        data.onboardingCompleted is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudyQuestion(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+        data.promptText is string && data.promptText.size() >= 1 && data.promptText.size() <= 4000 &&
+        data.hasPhoto is bool &&
+        data.problemSummary is string && data.problemSummary.size() <= 300 &&
+        data.answerMarkdown is string && data.answerMarkdown.size() >= 1 && data.answerMarkdown.size() <= 12000 &&
+        isValidStringList(data.steps, 20, 1500) &&
+        isValidStringList(data.formulas, 15, 500) &&
+        data.finalAnswer is string && data.finalAnswer.size() <= 1000 &&
+        isValidExplanationStyle(data.explanationStyle) &&
+        data.bookmarked is bool &&
+        data.xpAwarded is int && data.xpAwarded >= 0 && data.xpAwarded <= 500 &&
+        data.dayKey is string && data.dayKey.size() == 10 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.sessionId is string && data.sessionId.size() >= 1 && data.sessionId.size() <= 64 &&
+        data.role in ['user', 'model'] &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 12000 &&
+        data.hasImage is bool &&
+        isValidStringList(data.steps, 20, 1500) &&
+        isValidStringList(data.formulas, 15, 500) &&
+        data.finalAnswer is string && data.finalAnswer.size() <= 1000 &&
+        data.bookmarked is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuizAttempt(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 120 &&
+        isValidEducationLevel(data.educationLevel) &&
+        data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 20 &&
+        data.correctCount is int && data.correctCount >= 0 && data.correctCount <= data.totalQuestions &&
+        data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 1000 &&
+        data.dayKey is string && data.dayKey.size() == 10 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'educationLevel', 'subjects', 'explanationStyle',
+          'xpPoints', 'scholarLevel', 'currentStreak', 'longestStreak', 'lastStudyDate',
+          'totalSolved', 'totalQuizzesCompleted', 'unlockedBadges',
+          'reminderEnabled', 'reminderHour', 'reminderMinute', 'onboardingCompleted',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'educationLevel', 'subjects', 'explanationStyle',
+          'xpPoints', 'scholarLevel', 'currentStreak', 'longestStreak', 'lastStudyDate',
+          'totalSolved', 'totalQuizzesCompleted', 'unlockedBadges',
+          'reminderEnabled', 'reminderHour', 'reminderMinute', 'onboardingCompleted',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'educationLevel', 'subjects', 'explanationStyle',
+          'xpPoints', 'scholarLevel', 'currentStreak', 'longestStreak', 'lastStudyDate',
+          'totalSolved', 'totalQuizzesCompleted', 'unlockedBadges',
+          'reminderEnabled', 'reminderHour', 'reminderMinute', 'onboardingCompleted',
+          'createdAt', 'updatedAt'
+        ]) && (
+          // Action 1: Update learner profile & study style
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'educationLevel', 'subjects', 'explanationStyle', 'onboardingCompleted', 'updatedAt'
+          ]) ||
+          // Action 2: Update gamification stats (XP, level, streak, solved/quiz counters, badges)
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'xpPoints', 'scholarLevel', 'currentStreak', 'longestStreak', 'lastStudyDate',
+            'totalSolved', 'totalQuizzesCompleted', 'unlockedBadges', 'updatedAt'
+          ]) ||
+          // Action 3: Update study reminder schedule
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'reminderEnabled', 'reminderHour', 'reminderMinute', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /questions/{questionId} {
+        allow get: if isOwner(userId) && isValidId(questionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(questionId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll([
+            'userId', 'subject', 'promptText', 'hasPhoto', 'problemSummary',
+            'answerMarkdown', 'steps', 'formulas', 'finalAnswer',
+            'explanationStyle', 'bookmarked', 'xpAwarded', 'dayKey',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'subject', 'promptText', 'hasPhoto', 'problemSummary',
+            'answerMarkdown', 'steps', 'formulas', 'finalAnswer',
+            'explanationStyle', 'bookmarked', 'xpAwarded', 'dayKey',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidStudyQuestion(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(questionId) &&
+          isValidStudyQuestion(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['bookmarked', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(questionId);
+      }
+
+      match /chatMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(messageId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll([
+            'userId', 'sessionId', 'role', 'subject', 'text', 'hasImage',
+            'steps', 'formulas', 'finalAnswer', 'bookmarked',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'sessionId', 'role', 'subject', 'text', 'hasImage',
+            'steps', 'formulas', 'finalAnswer', 'bookmarked',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidChatMessage(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(messageId) &&
+          isValidChatMessage(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['bookmarked', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /quizAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(attemptId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll([
+            'userId', 'subject', 'topic', 'educationLevel',
+            'totalQuestions', 'correctCount', 'xpEarned', 'dayKey',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'subject', 'topic', 'educationLevel',
+            'totalQuestions', 'correctCount', 'xpEarned', 'dayKey',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidQuizAttempt(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+    }
+  }
+}
